@@ -1,0 +1,43 @@
+#cloud-config
+package_update: false
+package_upgrade: false
+
+write_files:
+  - path: /usr/local/sbin/private-wg-bootstrap.sh
+    owner: root:root
+    permissions: "0755"
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+
+      export DEBIAN_FRONTEND=noninteractive
+      REMOTE_APP_DIR="${remote_app_dir}"
+      SSH_USER="${ssh_user}"
+
+      install -d -m 0755 "${REMOTE_APP_DIR}" \
+        "${REMOTE_APP_DIR}/config" \
+        "${REMOTE_APP_DIR}/state" \
+        "${REMOTE_APP_DIR}/logs"
+
+      if ! command -v docker >/dev/null 2>&1; then
+        if command -v apt-get >/dev/null 2>&1; then
+          apt-get update
+          apt-get install -y docker.io docker-compose-v2 || apt-get install -y docker.io docker-compose-plugin
+        elif command -v dnf >/dev/null 2>&1; then
+          dnf install -y docker docker-compose-plugin || dnf install -y docker
+        elif command -v yum >/dev/null 2>&1; then
+          yum install -y docker docker-compose-plugin || yum install -y docker
+        else
+          echo "Unsupported package manager for Docker installation" >&2
+          exit 1
+        fi
+      fi
+
+      systemctl enable --now docker
+
+      if getent group docker >/dev/null 2>&1 && id "${SSH_USER}" >/dev/null 2>&1; then
+        usermod -aG docker "${SSH_USER}" || true
+      fi
+
+runcmd:
+  - [bash, -lc, "/usr/local/sbin/private-wg-bootstrap.sh"]

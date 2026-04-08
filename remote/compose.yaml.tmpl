@@ -1,0 +1,27 @@
+services:
+  wireguard:
+    image: ${DOCKER_IMAGE_NAME}:${DOCKER_IMAGE_TAG}
+    build:
+      context: ./docker/wireguard-go
+    container_name: private-wg-proxy
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - "${WG_LISTEN_PORT}:${WG_LISTEN_PORT}/udp"
+    env_file:
+      - .env
+    volumes:
+      - ./config:/app/config
+      - ./state:/app/state
+      - ./logs:/app/logs
+    healthcheck:
+      test: ["CMD-SHELL", "/app/healthcheck.sh"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    sysctls:
+      net.ipv4.ip_forward: "1"

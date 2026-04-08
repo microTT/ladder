@@ -1,0 +1,26 @@
+# Local secrets and generated artifacts
+.secrets/
+out/
+tide.pem
+
+# Terraform local cache and state
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+terraform.tfvars
+terraform.tfvars.json
+*.auto.tfvars
+*.auto.tfvars.json
+
+# Editor and OS metadata
+.DS_Store
+.idea/
+.vscode/
+__pycache__/
+*.pyc

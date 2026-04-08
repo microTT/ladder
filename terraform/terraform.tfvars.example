@@ -1,0 +1,17 @@
+aws_region        = "us-east-1"
+ami_id            = "ami-xxxxxxxxxxxxxxxxx"
+subnet_id         = "subnet-xxxxxxxxxxxxxxxxx"
+vpc_id            = "vpc-xxxxxxxxxxxxxxxxx"
+key_name          = "existing-ec2-keypair"
+ssh_allowed_cidrs = ["203.0.113.10/32"]
+
+# Narrow this further if the client egress IP is stable.
+wireguard_allowed_cidrs = ["0.0.0.0/0"]
+
+name_prefix = "private-wg-proxy"
+ssh_user    = "ubuntu"
+
+tags = {
+  Environment = "private"
+  Purpose     = "wireguard-egress"
+}

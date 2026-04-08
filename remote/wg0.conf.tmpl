@@ -1,0 +1,7 @@
+[Interface]
+PrivateKey = __SERVER_PRIVATE_KEY__
+ListenPort = ${WG_LISTEN_PORT}
+
+[Peer]
+PublicKey = ${CLIENT_PUBLIC_KEY}
+AllowedIPs = ${WG_CLIENT_IP}
