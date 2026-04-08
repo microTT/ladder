@@ -115,6 +115,8 @@ make install-docker
 make preflight
 ```
 
+On Linux hosts where a Compose package is unavailable from the distro repository, the installer falls back to Docker's documented manual CLI plugin layout under `/usr/local/lib/docker/cli-plugins/docker-compose`.
+
 3. Generate the single client key pair locally.
 
 ```bash

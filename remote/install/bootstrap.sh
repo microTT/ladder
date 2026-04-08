@@ -31,6 +31,20 @@ fi
 systemctl enable --now docker
 
 if ! docker compose version >/dev/null 2>&1 && ! command -v docker-compose >/dev/null 2>&1; then
+  if ! command -v curl >/dev/null 2>&1; then
+    if command -v apt-get >/dev/null 2>&1; then
+      apt-get update
+      apt-get install -y curl
+    elif command -v dnf >/dev/null 2>&1; then
+      dnf install -y curl
+    elif command -v yum >/dev/null 2>&1; then
+      yum install -y curl
+    else
+      echo "Unsupported package manager for curl installation" >&2
+      exit 1
+    fi
+  fi
+
   if command -v apt-get >/dev/null 2>&1; then
     apt-get install -y docker-compose-v2 || apt-get install -y docker-compose-plugin || apt-get install -y docker-compose || true
   elif command -v dnf >/dev/null 2>&1; then
@@ -38,6 +52,28 @@ if ! docker compose version >/dev/null 2>&1 && ! command -v docker-compose >/dev
   elif command -v yum >/dev/null 2>&1; then
     yum install -y docker-compose-plugin || yum install -y docker-compose || true
   fi
+fi
+
+if ! docker compose version >/dev/null 2>&1 && ! command -v docker-compose >/dev/null 2>&1; then
+  arch="$(uname -m)"
+  case "${arch}" in
+    x86_64|amd64)
+      compose_arch="x86_64"
+      ;;
+    aarch64|arm64)
+      compose_arch="aarch64"
+      ;;
+    *)
+      echo "Unsupported architecture for manual Docker Compose install: ${arch}" >&2
+      exit 1
+      ;;
+  esac
+
+  install -d -m 0755 /usr/local/lib/docker/cli-plugins
+  curl -fsSL \
+    "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-${compose_arch}" \
+    -o /usr/local/lib/docker/cli-plugins/docker-compose
+  chmod 0755 /usr/local/lib/docker/cli-plugins/docker-compose
 fi
 
 if getent group docker >/dev/null 2>&1 && [[ -n "${SSH_USER}" ]] && id "${SSH_USER}" >/dev/null 2>&1; then

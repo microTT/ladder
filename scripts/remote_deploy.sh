@@ -11,6 +11,9 @@ require_cmd python3
 load_deploy_config
 ensure_safe_remote_app_dir
 
+DEPLOY_ENV_PATH="${DEPLOY_ENV_FILE:-${REPO_ROOT}/config/deploy.env}"
+CLIENT_ENV_PATH="${CLIENT_ENV_FILE:-${REPO_ROOT}/config/client.env}"
+
 CLIENT_PUBLIC_KEY_PATH="${CLIENT_SECRET_DIR}/client_public.key"
 [[ -f "${CLIENT_PUBLIC_KEY_PATH}" ]] || die "Missing ${CLIENT_PUBLIC_KEY_PATH}. Run scripts/local_generate_client_keys.sh first."
 
@@ -26,9 +29,9 @@ STAGING_DIR="${REMOTE_APP_DIR}/.staging/current"
 
 mkdir -p "${BUNDLE_DIR}/config" "${BUNDLE_DIR}/docker"
 
-render_args=(--env-file "${REPO_ROOT}/config/deploy.env")
-if [[ -f "${REPO_ROOT}/config/client.env" ]]; then
-  render_args+=(--env-file "${REPO_ROOT}/config/client.env")
+render_args=(--env-file "${DEPLOY_ENV_PATH}")
+if [[ -f "${CLIENT_ENV_PATH}" ]]; then
+  render_args+=(--env-file "${CLIENT_ENV_PATH}")
 fi
 
 python3 "${SCRIPT_DIR}/render_template.py" \
@@ -49,7 +52,10 @@ python3 "${SCRIPT_DIR}/render_template.py" \
 
 cp -R "${REPO_ROOT}/docker/wireguard-go" "${BUNDLE_DIR}/docker/wireguard-go"
 
-ENV_PREFIX="$(remote_env_assignments REMOTE_APP_DIR "${REMOTE_APP_DIR}")"
+ENV_PREFIX="$(remote_env_assignments \
+  REMOTE_APP_DIR "${REMOTE_APP_DIR}" \
+  DOCKER_IMAGE_NAME "${DOCKER_IMAGE_NAME}" \
+  DOCKER_IMAGE_TAG "${DOCKER_IMAGE_TAG}")"
 
 ssh_cmd "${ENV_PREFIX}bash -seuo pipefail" <<'REMOTE'
 sudo -n install -d -m 0755 \
@@ -76,6 +82,14 @@ compose_cmd() {
   else
     echo "Docker Compose is unavailable" >&2
     return 1
+  fi
+}
+
+docker_cmd() {
+  if sudo -n docker version >/dev/null 2>&1; then
+    sudo -n docker "$@"
+  else
+    docker "$@"
   fi
 }
 
@@ -109,7 +123,7 @@ sudo -n cp -R "${REMOTE_APP_DIR}/.staging/current/docker/wireguard-go" "${REMOTE
 sudo -n rm -rf "${REMOTE_APP_DIR}/.staging"
 
 compose_cmd -f "${REMOTE_APP_DIR}/compose.yaml" pull || true
-compose_cmd -f "${REMOTE_APP_DIR}/compose.yaml" build
+docker_cmd build -t "${DOCKER_IMAGE_NAME}:${DOCKER_IMAGE_TAG}" "${REMOTE_APP_DIR}/docker/wireguard-go"
 compose_cmd -f "${REMOTE_APP_DIR}/compose.yaml" up -d --remove-orphans
 compose_cmd -f "${REMOTE_APP_DIR}/compose.yaml" ps
 REMOTE

@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from env_utils import load_env_files
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEPLOY_ENV = REPO_ROOT / "config" / "deploy.env"
-CLIENT_ENV = REPO_ROOT / "config" / "client.env"
+DEPLOY_ENV = Path(os.environ.get("DEPLOY_ENV_FILE", REPO_ROOT / "config" / "deploy.env"))
+CLIENT_ENV = Path(os.environ.get("CLIENT_ENV_FILE", REPO_ROOT / "config" / "client.env"))
 SERVER_PUBLIC_KEY_PATH = REPO_ROOT / "out" / "server_public.key"
 
 
